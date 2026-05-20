@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="lv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Z klase</title>
+
+<style>
+
+body{
+    margin:0;
+    font-family:Arial;
+    background:#f2f2f2;
+}
+
+.center{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+    padding:20px;
+}
+
+.container{
+    background:white;
+    width:1200px;
+    padding:25px;
+    border-radius:15px;
+    box-shadow:0 0 10px rgba(0,0,0,0.2);
+    text-align:center;
+}
+
+.hidden{
+    display:none;
+}
+
+button{
+    padding:8px 12px;
+    margin:5px;
+    cursor:pointer;
+    border:none;
+    border-radius:8px;
+    background:#3498db;
+    color:white;
+    font-weight:bold;
+    transition:0.2s;
+}
+
+button:hover{
+    opacity:0.9;
+    transform:scale(1.03);
+}
+
+input{
+    padding:8px;
+    margin:5px;
+    border-radius:6px;
+    border:1px solid #aaa;
+    text-align:center;
+    width:250px;
+}
+
+.student{
+    border-bottom:1px solid #ccc;
+    padding:10px;
+}
+
+table{
+    width:60%;
+    margin:auto;
+    border-collapse:collapse;
+    margin-top:10px;
+    font-size:14px;
+}
+
+th,td{
+    border:1px solid black;
+    padding:6px;
+    text-align:center;
+}
+
+td input{
+    width:45px;
+}
+
+.note-positive{
+    background:#d4ffd4;
+    padding:8px;
+    border-radius:8px;
+    margin-top:5px;
+}
+
+.note-negative{
+    background:#ffd4d4;
+    padding:8px;
+    border-radius:8px;
+    margin-top:5px;
+}
+
+.reportCard{
+    border:2px solid #444;
+    padding:15px;
+    border-radius:10px;
+    background:#fafafa;
+    margin-top:10px;
+}
+
+#questions div{
+    margin-top:10px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="center">
+
+<div class="container">
+
+<!-- LOGIN -->
+<div id="loginPage">
+
+<h1>Z klase</h1>
+
+<input id="loginCode" placeholder="Kods">
+
+<br>
+
+<button onclick="login()">
+Ieiet
+</button>
+
+<p id="loginError" style="color:red;"></p>
+
+</div>
+
+<!-- HOME -->
+<div id="home" class="hidden">
+
+<h1>Z klase</h1>
+
+<button onclick="openStudents()">
+Skolēni
+</button>
+
+<button onclick="openTests()">
+Pārbaudes darbi
+</button>
+
+<button onclick="logout()">
+Iziet
+</button>
+
+</div>
+
+<!-- STUDENT VIEW -->
+<div id="studentViewPage" class="hidden">
+
+<h1 id="studentViewName"></h1>
+
+<div class="reportCard">
+
+<h2>Sekmju izraksts</h2>
+
+<div id="studentViewContent"></div>
+
+</div>
+
+<br>
+
+<button onclick="logout()">
+Iziet
+</button>
+
+</div>
+
+<!-- STUDENTS -->
+<div id="studentsPage" class="hidden">
+
+<button onclick="goHome()">
+⬅ Atpakaļ
+</button>
+
+<h2>Skolēni</h2>
+
+<input id="name" placeholder="Vārds">
+
+<input id="studentCode" placeholder="Kods">
+
+<button onclick="addStudent()">
+Pievienot
+</button>
+
+<div id="studentsDiv"></div>
+
+</div>
+
+<!-- STUDENT PAGE -->
+<div id="studentPage" class="hidden">
+
+<button onclick="openStudents()">
+⬅ Atpakaļ
+</button>
+
+<h2 id="studentName"></h2>
+
+<div style="margin-bottom:15px;">
+
+<h3>Mainīt kodu</h3>
+
+<input id="newCode" placeholder="Jaunais kods">
+
+<button onclick="changeCode()">
+Saglabāt kodu
+</button>
+
+</div>
+
+<div class="reportCard">
+
+<h3>Sekmju izraksts</h3>
+
+<div id="reportContent"></div>
+
+</div>
+
+<hr>
+
+<h3>Pievienot piezīmi</h3>
+
+<button onclick="showNotes('positive')">
+Pozitīvs
+</button>
+
+<button onclick="showNotes('negative')">
+Piezīme
+</button>
+
+<div id="choices"></div>
+
+</div>
+
+<!-- TEST PAGE -->
+<div id="testsPage" class="hidden">
+
+<button onclick="goHome()">
+⬅ Atpakaļ
+</button>
+
+<h2>Pārbaudes darbi</h2>
+
+<button id="newPdBtn">
+➕ Jauns PD
+</button>
+
+<div id="testsList"></div>
+
+<hr>
+
+<div id="builder" class="hidden">
+
+<h3>Jauns pārbaudes darbs</h3>
+
+<input id="testName" placeholder="PD nosaukums">
+
+<div id="questions"></div>
+
+<button id="addQuestionBtn">
++ Jautājums
+</button>
+
+<button id="saveTestBtn">
+Saglabāt PD
+</button>
+
+</div>
+
+<div id="testTable"></div>
+
+</div>
+
+</div>
+</div>
+
+<script>
+
+let students =
+JSON.parse(localStorage.getItem("students")) || [];
+
+let tests =
+JSON.parse(localStorage.getItem("tests")) || [];
+
+let results =
+JSON.parse(localStorage.getItem("results")) || {};
+
+let selected = null;
+
+let currentTest = null;
+
+let questionsArr = [];
+
+const teacherCode = "Maksis13";
+
+function save(){
+
+    localStorage.setItem(
+        "students",
+        JSON.stringify(students)
+    );
+
+    localStorage.setItem(
+        "tests",
+        JSON.stringify(tests)
+    );
+
+    localStorage.setItem(
+        "results",
+        JSON.stringify(results)
+    );
+}
+
+function hideAll(){
+
+    document
+    .querySelectorAll(".container > div")
+    .forEach(div=>{
+
+        div.classList.add("hidden");
+    });
+}
+
+function logout(){
+
+    hideAll();
+
+    document
+    .getElementById("loginPage")
+    .classList.remove("hidden");
+
+    document
+    .getElementById("loginCode")
+    .value = "";
+
+    document
+    .getElementById("loginError")
+    .textContent = "";
+}
+
+function goHome(){
+
+    hideAll();
+
+    document
+    .getElementById("home")
+    .classList.remove("hidden");
+}
+
+function openStudents(){
+
+    hideAll();
+
+    document
+    .getElementById("studentsPage")
+    .classList.remove("hidden");
+
+    renderStudents();
+}
+
+function openTests(){
+
+    hideAll();
+
+    document
+    .getElementById("testsPage")
+    .classList.remove("hidden");
+
+    renderTests();
+}
+
+function login(){
+
+    let code =
+    document
+    .getElementById("loginCode")
+    .value
+    .trim();
+
+    if(code === teacherCode){
+
+        goHome();
+
+        return;
+    }
+
+    let student =
+    students.find(s=>s.code === code);
+
+    if(student){
+
+        openStudentView(student);
+
+    }else{
+
+        document
+        .getElementById("loginError")
+        .textContent =
+        "Nepareizs kods!";
+    }
+}
+
+function openStudentView(student){
+
+    hideAll();
+
+    document
+    .getElementById("studentViewPage")
+    .classList.remove("hidden");
+
+    document
+    .getElementById("studentViewName")
+    .textContent = student.name;
+
+    let html = "";
+
+    html += `
+
+    <table>
+
+    <tr>
+    <th>PD</th>
+    <th>%</th>
+    <th>Atzīme</th>
+    </tr>
+
+    `;
+
+    let grades = [];
+
+    let index =
+    students.indexOf(student);
+
+    tests.forEach(test=>{
+
+        let res =
+        results[test.id]?.[index];
+
+        if(res){
+
+            grades.push(
+                Number(res.grade)
+            );
+
+            html += `
+
+            <tr>
+
+            <td>${test.name}</td>
+
+            <td>${res.percent}%</td>
+
+            <td>${res.grade}</td>
+
+            </tr>
+
+            `;
+        }
+    });
+
+    let avg = 0;
+
+    if(grades.length > 0){
+
+        avg =
+        grades.reduce((a,b)=>a+b,0)
+        / grades.length;
+    }
+
+    html += `
+
+    <tr>
+
+    <th colspan="2">
+    Gada atzīme
+    </th>
+
+    <th>
+    ${avg.toFixed(1)}
+    </th>
+
+    </tr>
+
+    </table>
+
+    `;
+
+    html += `
+    <h3>Pozitīvie un piezīmes</h3>
+    `;
+
+    student.notes.forEach(n=>{
+
+        html += `
+
+        <div class="${
+            n.type === "positive"
+            ? "note-positive"
+            : "note-negative"
+        }">
+
+        <b>Tips:</b>
+
+        ${
+            n.type === "positive"
+            ? "Pozitīvais"
+            : "Piezīme"
+        }
+
+        <br>
+
+        <b>Iemesls:</b>
+
+        ${n.text}
+
+        </div>
+
+        `;
+    });
+
+    document
+    .getElementById("studentViewContent")
+    .innerHTML = html;
+}
+
+function addStudent(){
+
+    let name =
+    document
+    .getElementById("name")
+    .value
+    .trim();
+
+    let code =
+    document
+    .getElementById("studentCode")
+    .value
+    .trim();
+
+    if(name === "" || code === ""){
+
+        alert("Ievadi visu!");
+
+        return;
+    }
+
+    students.push({
+
+        name:name,
+
+        code:code,
+
+        notes:[]
+    });
+
+    save();
+
+    renderStudents();
+
+    document
+    .getElementById("name")
+    .value = "";
+
+    document
+    .getElementById("studentCode")
+    .value = "";
+}
+
+function renderStudents(){
+
+    let div =
+    document
+    .getElementById("studentsDiv");
+
+    div.innerHTML = "";
+
+    students.forEach((s,i)=>{
+
+        let el =
+        document.createElement("div");
+
+        el.className = "student";
+
+        el.innerHTML = `
+
+        <b
+        style="cursor:pointer;"
+        onclick="openStudent(${i})">
+
+        ${s.name}
+
+        </b>
+
+        <br>
+
+        <small>
+        ${s.code}
+        </small>
+
+        <br>
+
+        <button onclick="deleteStudent(${i})">
+        Dzēst
+        </button>
+
+        `;
+
+        div.appendChild(el);
+    });
+}
+
+function deleteStudent(i){
+
+    students.splice(i,1);
+
+    for(let testId in results){
+
+        let newObj = {};
+
+        Object.keys(results[testId])
+        .forEach(key=>{
+
+            key = Number(key);
+
+            if(key === i) return;
+
+            let newIndex =
+            key > i ? key - 1 : key;
+
+            newObj[newIndex] =
+            results[testId][key];
+        });
+
+        results[testId] = newObj;
+    }
+
+    save();
+
+    renderStudents();
+}
+
+function openStudent(i){
+
+    selected = i;
+
+    hideAll();
+
+    document
+    .getElementById("studentPage")
+    .classList.remove("hidden");
+
+    document
+    .getElementById("studentName")
+    .textContent =
+    students[i].name;
+
+    renderReport();
+}
+
+function changeCode(){
+
+    let newCode =
+    document
+    .getElementById("newCode")
+    .value
+    .trim();
+
+    if(newCode === ""){
+
+        alert("Ievadi kodu!");
+
+        return;
+    }
+
+    students[selected].code = newCode;
+
+    save();
+
+    document
+    .getElementById("newCode")
+    .value = "";
+
+    alert("Kods nomainīts!");
+
+    renderStudents();
+}
+
+function showNotes(type){
+
+    let choices =
+    document
+    .getElementById("choices");
+
+    choices.innerHTML = "";
+
+    let list = [];
+
+    if(type === "positive"){
+
+        list = [
+
+            "Izpalīdzīgs",
+
+            "Ļoti labi mācījies uz PD"
+        ];
+
+    }else{
+
+        list = [
+
+            "Traucē skolotāju",
+
+            "Runā pretī skolotājam",
+
+            "Izmanto palīdzlīdzekļus PD laikā"
+        ];
+    }
+
+    list.forEach(text=>{
+
+        let btn =
+        document.createElement("button");
+
+        btn.textContent = text;
+
+        btn.onclick = function(){
+
+            students[selected]
+            .notes
+            .push({
+
+                type:type,
+
+                text:text
+            });
+
+            save();
+
+            renderReport();
+        };
+
+        choices.appendChild(btn);
+    });
+}
+
+function renderReport(){
+
+    let div =
+    document
+    .getElementById("reportContent");
+
+    let html = "";
+
+    html += `
+
+    <table>
+
+    <tr>
+    <th>PD</th>
+    <th>%</th>
+    <th>Atzīme</th>
+    </tr>
+
+    `;
+
+    let grades = [];
+
+    tests.forEach(test=>{
+
+        let res =
+        results[test.id]?.[selected];
+
+        if(res){
+
+            grades.push(
+                Number(res.grade)
+            );
+
+            html += `
+
+            <tr>
+
+            <td>${test.name}</td>
+
+            <td>${res.percent}%</td>
+
+            <td>${res.grade}</td>
+
+            </tr>
+
+            `;
+        }
+    });
+
+    let avg = 0;
+
+    if(grades.length > 0){
+
+        avg =
+        grades.reduce((a,b)=>a+b,0)
+        / grades.length;
+    }
+
+    html += `
+
+    <tr>
+
+    <th colspan="2">
+    Gada atzīme
+    </th>
+
+    <th>
+    ${avg.toFixed(1)}
+    </th>
+
+    </tr>
+
+    </table>
+
+    `;
+
+    html += `
+    <h3>Piezīmes un pozitīvie</h3>
+    `;
+
+    students[selected]
+    .notes
+    .forEach(n=>{
+
+        html += `
+
+        <div class="${
+            n.type === "positive"
+            ? "note-positive"
+            : "note-negative"
+        }">
+
+        <b>Tips:</b>
+
+        ${
+            n.type === "positive"
+            ? "Pozitīvais"
+            : "Piezīme"
+        }
+
+        <br>
+
+        <b>Iemesls:</b>
+
+        ${n.text}
+
+        </div>
+
+        `;
+    });
+
+    div.innerHTML = html;
+}
+
+function renderTests(){
+
+    let list =
+    document
+    .getElementById("testsList");
+
+    list.innerHTML = "";
+
+    tests.forEach((t,i)=>{
+
+        list.innerHTML += `
+
+        <div class="student">
+
+        <b>${t.name}</b>
+
+        <button onclick="openTest(${i})">
+        Atvērt
+        </button>
+
+        </div>
+
+        `;
+    });
+}
+
+function newTest(){
+
+    document
+    .getElementById("builder")
+    .classList.remove("hidden");
+
+    document
+    .getElementById("questions")
+    .innerHTML = "";
+
+    document
+    .getElementById("testName")
+    .value = "";
+
+    questionsArr = [];
+}
+
+function addQuestion(){
+
+    let i =
+    questionsArr.length;
+
+    questionsArr.push(1);
+
+    let div =
+    document
+    .getElementById("questions");
+
+    div.innerHTML += `
+
+    <div>
+
+    Jautājums ${i+1}
+
+    <input
+    type="number"
+    value="1"
+    min="1"
+
+    onchange="
+    questionsArr[${i}] =
+    Number(this.value)
+    ">
+
+    </div>
+
+    `;
+}
+
+function saveTest(){
+
+    let name =
+    document
+    .getElementById("testName")
+    .value
+    .trim();
+
+    if(name === "") return;
+
+    currentTest = {
+
+        id:Date.now(),
+
+        name:name,
+
+        questions:[...questionsArr]
+    };
+
+    tests.push(currentTest);
+
+    save();
+
+    renderTests();
+
+    renderTable();
+}
+
+function openTest(i){
+
+    currentTest = tests[i];
+
+    renderTable();
+}
+
+function renderTable(){
+
+    if(!currentTest) return;
+
+    let table =
+    document.createElement("table");
+
+    let header = `
+
+    <tr>
+
+    <th>Vārds</th>
+
+    `;
+
+    currentTest.questions
+    .forEach((q,i)=>{
+
+        header += `
+        <th>${i+1} (${q}p)</th>
+        `;
+    });
+
+    header += `
+
+    <th>%</th>
+
+    <th>Atzīme</th>
+
+    </tr>
+
+    `;
+
+    table.innerHTML = header;
+
+    students.forEach((s,si)=>{
+
+        let row =
+        document.createElement("tr");
+
+        let html = `
+        <td>${s.name}</td>
+        `;
+
+        currentTest.questions
+        .forEach((q,i)=>{
+
+            let val =
+            results[currentTest.id]
+            ?. [si]
+            ?.points?.[i] || "";
+
+            html += `
+
+            <td>
+
+            <input
+
+            type="number"
+
+            value="${val}"
+
+            min="0"
+
+            max="${q}"
+
+            oninput="calc(this,${si})">
+
+            </td>
+
+            `;
+        });
+
+        let percent =
+        results[currentTest.id]
+        ?. [si]
+        ?.percent || 0;
+
+        let grade =
+        results[currentTest.id]
+        ?. [si]
+        ?.grade || 1;
+
+        html += `
+
+        <td>${percent}%</td>
+
+        <td>${grade}</td>
+
+        `;
+
+        row.innerHTML = html;
+
+        table.appendChild(row);
+    });
+
+    let container =
+    document
+    .getElementById("testTable");
+
+    container.innerHTML = "";
+
+    container.appendChild(table);
+}
+
+function calc(input,si){
+
+    let row =
+    input.parentElement.parentElement;
+
+    let inputs =
+    row.querySelectorAll("input");
+
+    let total = 0;
+
+    let got = 0;
+
+    let pts = [];
+
+    inputs.forEach((inp,i)=>{
+
+        let max =
+        currentTest.questions[i];
+
+        let val =
+        Number(inp.value) || 0;
+
+        if(val > max){
+
+            val = max;
+
+            inp.value = max;
+        }
+
+        total += max;
+
+        got += val;
+
+        pts.push(val);
+    });
+
+    let percent =
+    (got / total) * 100 || 0;
+
+    let grade =
+    getGrade(percent);
+
+    row.cells[
+        row.cells.length - 2
+    ].textContent =
+    percent.toFixed(1) + "%";
+
+    row.cells[
+        row.cells.length - 1
+    ].textContent =
+    grade;
+
+    if(!results[currentTest.id]){
+
+        results[currentTest.id] = {};
+    }
+
+    results[currentTest.id][si] = {
+
+        points:pts,
+
+        percent:percent.toFixed(1),
+
+        grade:grade
+    };
+
+    save();
+}
+
+function getGrade(p){
+
+    if(p <= 15) return 1;
+    if(p <= 25) return 2;
+    if(p <= 35) return 3;
+    if(p <= 45) return 4;
+    if(p <= 55) return 5;
+    if(p <= 65) return 6;
+    if(p <= 75) return 7;
+    if(p <= 85) return 8;
+    if(p <= 95) return 9;
+
+    return 10;
+}
+
+document
+.getElementById("newPdBtn")
+.addEventListener("click", newTest);
+
+document
+.getElementById("addQuestionBtn")
+.addEventListener("click", addQuestion);
+
+document
+.getElementById("saveTestBtn")
+.addEventListener("click", saveTest);
+
+</script>
+
+</body>
+</html>
